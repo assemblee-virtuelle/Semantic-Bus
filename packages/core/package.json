@@ -41,7 +41,7 @@
     "spinnies": "^0.5.1",
     "uuid": "^11.1.0",
     "validator": "^13.15.15",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "xml2js": "^0.6.2"
   },
   "devDependencies": {
