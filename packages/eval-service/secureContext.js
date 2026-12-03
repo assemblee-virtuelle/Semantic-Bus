@@ -131,7 +131,8 @@ function safeLib(fn, staticWhitelist) {
   }
   return safe;
 }
-const DAYJS_STATIC = ['unix', 'utc', 'locale', 'isDayjs', 'duration', 'max', 'min'];
+// `tz` = plugin timezone (Intl/Date, aucune compilation de code), utilisé en prod.
+const DAYJS_STATIC = ['unix', 'utc', 'locale', 'isDayjs', 'duration', 'max', 'min', 'tz'];
 const MOMENT_STATIC = ['utc', 'unix', 'locale', 'duration', 'min', 'max', 'now', 'isMoment'];
 const safeDayjs = safeLib(dayjs, DAYJS_STATIC);
 const safeMoment = safeLib(moment, MOMENT_STATIC);

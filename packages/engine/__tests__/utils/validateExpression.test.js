@@ -232,6 +232,14 @@ describe('validateExpression - contrôle du contenu avant éval', () => {
       expect(() => validateExpression('cheerio.load(html)("li").map((i, el) => cheerio.load(html)(el).text()).get()')).not.toThrow();
       expect(() => validateExpression('Buffer.from(v).toString("base64")')).not.toThrow();
     });
+    test('dayjs.tz / .tz() / .locale() autorisés (patterns prod timezone)', () => {
+      // 11 composants prod utilisent .tz(), 7 dayjs.tz() statique, 6 .locale().
+      expect(() => validateExpression('dayjs.tz(v, "YYYYMMDDTHHmmss", "Europe/Paris").toISOString()')).not.toThrow();
+      expect(() => validateExpression('dayjs(v).tz("Europe/Paris").format()')).not.toThrow();
+      expect(() => validateExpression('dayjs(v).tz("Europe/Paris").locale("fr").format("LL LT")')).not.toThrow();
+      expect(() => validateExpression('dayjs(v).tz("Europe/Paris").set("hour", 0).add(1, "days").format()')).not.toThrow();
+      expect(() => validateExpression('moment(v).locale("fr").format()')).not.toThrow();
+    });
     test('méthodes hors whitelist sur objets produits bloquées', () => {
       expect(() => validateExpression('dayjs(v).evilMethod()')).toThrow(/Forbidden method on dayjsInstance/);
       expect(() => validateExpression('moment(v).evilMethod()')).toThrow(/Forbidden method on momentInstance/);
