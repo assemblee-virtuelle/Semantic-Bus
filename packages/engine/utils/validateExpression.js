@@ -84,7 +84,9 @@ const LIB_METHOD_WHITELISTS = {
   _: null, // alias -> voir lodash ci-dessous (géré par getReceptorLib)
   underscore: null, // alias -> voir lodash
   he: new Set(['decode', 'encode']),
-  dayjs: new Set(['unix', 'utc', 'locale', 'isDayjs', 'duration', 'max', 'min']),
+  // NB : `tz` = plugin timezone (Intl/Date, aucune compilation de code). Utilisé
+  // en prod (dayjs.tz(date, format, zone)). Sûr : pas de Function host-realm.
+  dayjs: new Set(['unix', 'utc', 'locale', 'isDayjs', 'duration', 'max', 'min', 'tz']),
   moment: new Set(['utc', 'unix', 'locale', 'duration', 'min', 'max', 'now', 'isMoment']),
   Buffer: new Set(['from']),
   crypto: new Set(['createHash', 'randomUUID', 'randomBytes']),
@@ -179,7 +181,9 @@ const PRODUCED_WHITELISTS = {
     'valueOf', 'toISOString', 'toDate', 'toJSON', 'toArray', 'toString', 'isBefore',
     'isAfter', 'isSame', 'isSameOrBefore', 'isSameOrAfter', 'isValid', 'isDayjs',
     'year', 'month', 'date', 'day', 'dayOfYear', 'week', 'isoWeek', 'hour', 'minute',
-    'second', 'millisecond', 'daysInMonth', 'utcOffset', 'local', 'utc', 'clone'
+    'second', 'millisecond', 'daysInMonth', 'utcOffset', 'local', 'utc', 'clone',
+    // plugin timezone (Intl/Date, aucune compilation de code) + locale (chaînage).
+    'tz', 'locale'
   ]),
   momentInstance: new Set([
     'format', 'add', 'subtract', 'diff', 'startOf', 'endOf', 'get', 'set', 'unix',
@@ -187,7 +191,7 @@ const PRODUCED_WHITELISTS = {
     'isSame', 'isSameOrBefore', 'isSameOrAfter', 'isValid', 'isMoment', 'year',
     'month', 'date', 'day', 'dayOfYear', 'week', 'isoWeek', 'hour', 'minute',
     'second', 'millisecond', 'daysInMonth', 'utcOffset', 'local', 'utc', 'clone',
-    'fromNow', 'calendar'
+    'fromNow', 'calendar', 'locale'
   ]),
   cheerioInstance: new Set([
     'text', 'html', 'map', 'get', 'each', 'find', 'filter', 'first', 'last', 'eq',
@@ -212,7 +216,8 @@ const PRODUCED_WHITELISTS = {
 // Méthodes statiques d'une lib dont l'appel PRODUIT une instance (ex. dayjs.utc).
 const DATE_STATIC_PRODUCING = new Set(['utc', 'unix']);
 // Méthodes d'une instance date qui renvoient une instance du même type (chaînage).
-const DATE_INSTANCE_PRODUCING = new Set(['add', 'subtract', 'startOf', 'endOf', 'set', 'utc', 'local', 'clone']);
+// `tz` (timezone) et `locale` renvoient une instance -> chaînage .tz().locale().format().
+const DATE_INSTANCE_PRODUCING = new Set(['add', 'subtract', 'startOf', 'endOf', 'set', 'utc', 'local', 'clone', 'tz', 'locale']);
 // Méthodes d'un objet cheerio qui renvoient un objet cheerio (chaînage).
 const CHEERIO_INSTANCE_PRODUCING = new Set([
   'map', 'find', 'filter', 'first', 'last', 'eq', 'slice', 'add', 'not', 'has',
