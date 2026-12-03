@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.11.19] - 2026-12-03
+
+### Security
+
+- **5 vulnérabilités critiques corrigées** (overrides npm ciblés) : `cross-spawn`,
+  `proxy-addr`, `shell-quote`, `adm-zip`, `brace-expansion` (overrides par parent
+  `minimatch` pour les majors multiples). `cross-spawn` reste en 7.x (8.x = ESM-only +
+  Node >= 22.13, incompatible Node 20).
+- **18 vulnérabilités high corrigées** : `body-parser` 2.4.0, `jsonld` 9.0.0,
+  `nodemailer` 10.6.3, `imap` 0.8.17, `webdriverio` 10.2.0, et `xlsx` 0.20.3
+  (CDN officiel SheetJS — la version npm 0.18.5 n'a pas de correctif).
+- Les overrides ne portent plus que sur les dépendances **transitives** : les overrides
+  du `package.json` racine ne s'appliquent pas à `npm ci` lancé dans un sous-package (CI).
+
+### Fixed
+
+- **`dayjs.tz` / `.tz()` / `.locale()`** : régression de la whitelist par lib qui bloquait
+  10 composants de production (`Forbidden method call on dayjs: tz`). Le plugin timezone
+  (Intl/Date, sans compilation de code) est sûr et de nouveau autorisé.
+- **27 expressions de production** cassées par le validateur ont été réécrites (données,
+  sans assouplir aucune règle de sécurité) : `function()` → arrow, `{url:r}` → `{"url":r}`,
+  `this.path` → `this["path"]`, `Intl.*Format` → `toLocale*`, assignation reduce → spread,
+  `{$in:…}` → `{['$in']:…}`, etc. Migration tracée dans le repo prod
+  (`migrations/2026-12-fix-eval-expressions/`, idempotente, avec backup et rollback).
+  Audit exhaustif : 1881/1881 expressions prod valident.
+
+### Tests
+
+- **+19 tests de non-régression** couvrant l'API réellement utilisée en production pour les
+  libs bumpées : `xlsx` (aller-retour), `jsonld` (frame), `nodemailer` (transport/sendMail),
+  `imap` (config + xoauth2), `body-parser` (parse/rejet JSON).
+
 ## [0.11.16] - 2026-08-25
 
 ### Security
@@ -244,6 +276,7 @@
 - **Component search**: barre de recherche dans le catalogue de composants
 - **New category system**: réorganisation des catégories de composants
 
+[0.11.19]: https://github.com/assemblee-virtuelle/Semantic-Bus/compare/v0.11.18...v0.11.19
 [0.11.2]: https://github.com/assemblee-virtuelle/Semantic-Bus/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/assemblee-virtuelle/Semantic-Bus/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/assemblee-virtuelle/Semantic-Bus/compare/v0.10.0...v0.11.0
