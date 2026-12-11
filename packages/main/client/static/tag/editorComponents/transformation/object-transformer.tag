@@ -44,8 +44,40 @@
       </div>
     </div>  -->
   </div>
+  <div class="containerH" style="justify-content:flex-end;flex-shrink:0;margin-bottom:8px">
+    <button type="button" onclick={affectPaths} title="Remplace chaque valeur terminale par le chemin qui pointe vers sa propriété">Affecter les chemins ($.propriété)</button>
+  </div>
   <jsoneditor ref="jsonSchema" title="Transform Schema" class="containerV" modes="['tree','text']"></jsoneditor>
   <script>
+    // Construit récursivement un objet dont chaque valeur terminale est le
+    // chemin ($.a.b) qui pointe vers la propriété correspondante.
+    this.buildPathObject = function (value, path) {
+      if (Array.isArray(value)) {
+        return value.map(function (item, index) {
+          return this.buildPathObject(item, path + '.' + index);
+        }, this);
+      }
+      if (value !== null && typeof value === 'object') {
+        var out = {};
+        Object.keys(value).forEach(function (key) {
+          out[key] = this.buildPathObject(value[key], path + '.' + key);
+        }, this);
+        return out;
+      }
+      return path;
+    }.bind(this);
+
+    this.affectPaths = function () {
+      var current = this.refs.jsonSchema.data;
+      if (current === undefined || current === null || typeof current !== 'object') {
+        current = {};
+      }
+      var filled = this.buildPathObject(current, '$');
+      this.data.specificData = this.data.specificData || {};
+      this.data.specificData.transformObject = filled;
+      this.refs.jsonSchema.data = filled;
+    }.bind(this);
+
     this.updateData = function (dataToUpdate) {
       this.data = dataToUpdate;
       this.data.specificData = this.data.specificData || {};
