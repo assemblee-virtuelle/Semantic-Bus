@@ -8,12 +8,8 @@ module.exports = {
   userSchema: require('@semantic-bus/core/model_schemas/user_schema'),
 
   work: function(userId) {
-    const conn = this.mongoose.createConnection(this.config.mlabDB, {
-      useMongoClient: true
-    });
-    const conn2 = this.mongoose.createConnection(this.config.mlabDBToClone, {
-      useMongoClient: true
-    });
+    const conn = this.mongoose.createConnection(this.config.mlabDB);
+    const conn2 = this.mongoose.createConnection(this.config.mlabDBToClone);
     const workspaceModelTarget = conn.model('workspace', this.workspaceSchema);
     const workspaceModelSource = conn2.model('workspace', this.workspaceSchema);
     const workspaceComponentModelTarget = conn.model('workspaceComponent', this.workspaceComponentSchema);
