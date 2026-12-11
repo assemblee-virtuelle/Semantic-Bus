@@ -23,7 +23,7 @@ RUN apt-get update \
 
 # nvm environment variables
 ENV NVM_DIR /usr/local/nvm
-ENV NODE_VERSION 18.20.4
+ENV NODE_VERSION 20.19.3
 
 # install nvm
 # https://github.com/creationix/nvm#install-script

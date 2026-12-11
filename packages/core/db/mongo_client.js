@@ -21,8 +21,6 @@ class MongoClient {
     console.log('🔗 MongoDB:', conStr);
 
     const options = {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
       minPoolSize: 5, // Nombre minimum de connexions dans le pool
       maxPoolSize: 10 // Nombre maximum de connexions dans le pool
     };
