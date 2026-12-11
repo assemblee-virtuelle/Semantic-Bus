@@ -46,8 +46,6 @@ class FragmentModel {
   async init() {
     try {
       const conn = await mongoose.connect(config.mongodbFlowDB, {
-        useNewUrlParser: true,
-        useUnifiedTopology: true,
         minPoolSize: 20,
         maxPoolSize: 20
       });
