@@ -60,14 +60,17 @@
       //let ref=$('#containerJSTREE').jstree(true)
       var node = this.editor.get_node(nodeId);
       //console.log(node);
-      node.data['_frag'] = undefined;
+      // Replace the {_frag: id} placeholder with the fragment content that has
+      // just been loaded, so "copy deep object" serializes the real object
+      // instead of {} (node.data is the object referenced by the context menu)
+      node.data = data;
       var children = this.editor.get_node(nodeId).children;
       this.editor.delete_node(children);
       let focus =  this.editor.get_node(nodeId);
       let keyText = focus.original.key;
       let jsTreeNodes = this.jsonToJsTree(data,focus.original.key,focus.original.path);
       this.editor.rename_node(nodeId,jsTreeNodes[0].text);
-      jsTreeNodes[0].children.forEach(c => {
+      (jsTreeNodes[0].children || []).forEach(c => {
         this.editor.create_node(nodeId, c, 'last');
       })
 
