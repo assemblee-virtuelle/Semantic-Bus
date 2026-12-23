@@ -12,6 +12,9 @@ const superagent = require('superagent');
 const forge = require('node-forge');
 const File = require('@semantic-bus/core/model_schemas/file_schema_scylla.js');
 
+const RETRYABLE_HTTP_STATUS = [408, 429, 500, 502, 503, 504];
+const RETRY_DELAY_MS = 5000;
+
 class HttpConsumer {
   constructor() {
   }
@@ -203,9 +206,8 @@ class HttpConsumer {
           };
         }
 
-        this.call_url(url, options,
-          componentConfig.retry ? componentConfig.retry - 1 : undefined
-        ).then(async (response) => {
+        const maxRetries = Math.max(0, (Number(componentConfig.retry) || 1) - 1);
+        this.call_url(url, options, 0, maxRetries).then(async (response) => {
           // console.log('___response',response);
           let responseObject;
 
@@ -323,20 +325,12 @@ class HttpConsumer {
     }
   }
 
-  async call_url(url, options, numRetry, retry) {
+  async call_url(url, options, numRetry, maxRetries) {
     return new Promise(async (resolve, reject) => {
-      // console.log('___options', options)
       if (numRetry === undefined) numRetry = 0;
-      retry = retry || 0;
+      maxRetries = maxRetries || 0;
 
-      // console.log('_url', url);
       try {
-        // Encode the URL
-        // const encodedUrl = encodeURI(url);
-
-        // console.log('___encodedUrl', encodedUrl);
-        // console.log('___url', url);
-
         let request = superagent(options.method, url)
           .set(options.headers)
           .timeout({
@@ -377,41 +371,42 @@ class HttpConsumer {
           const response = await request;
           resolve(response);
         } catch (e) {
-          // console.log('error call_url', e);
-          if (e.response) {
-            resolve(e.response)
-          } else {
+          const response = e.response;
+          const status = response && response.status;
+          const isRetryableResponse = response && RETRYABLE_HTTP_STATUS.includes(status);
+          const isRetryableError = !response;
+          const canRetry = (isRetryableResponse || isRetryableError) && numRetry < maxRetries;
+
+          if (canRetry) {
+            let retryDelayMs = RETRY_DELAY_MS;
+            const retryAfterHeader = response && response.headers && response.headers['retry-after'];
+            if (retryAfterHeader != undefined) {
+              const retryAfterSeconds = Number(retryAfterHeader);
+              if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+                retryDelayMs = retryAfterSeconds * 1000;
+              }
+            }
             if (config != undefined && config.quietLog != true) {
-              console.warn(`Post consumer component ${options.method} to ${url} failed ${numRetry + 1} times : ${e.message}`);
+              console.warn(`Post consumer component ${options.method} to ${url} failed (${status || e.message}), trying again in ${retryDelayMs / 1000}s...`);
             }
-            // console.log('___numRetry3', numRetry, retry)
-            if (numRetry >= retry) {
-              if (config != undefined && config.quietLog != true) {
-                console.error(JSON.stringify(e.message));
-              }
-              if (e.timeout) {
-                reject(new Error(`request aborted due to timeout (${(options.timeout)}s) config ${numRetry + 1} times`));
-              } else {
-                reject(new Error(`${e.message} ${numRetry + 1} times`));
-              }
-            } else {
-              const retryInterval = 5;
-              if (config != undefined && config.quietLog != true) {
-                console.warn(`trying again in ${retryInterval}s... `);
-              }
-              setTimeout(async () => {
-                this.call_url(url, options, numRetry + 1, retry).then((postponeFetch) => {
-                  resolve(postponeFetch);
-                }).catch((e) => {
-                  reject(e);
-                });
-              }, retryInterval * 1000);
-            }
+            setTimeout(() => {
+              this.call_url(url, options, numRetry + 1, maxRetries).then(resolve).catch(reject);
+            }, retryDelayMs);
+            return;
           }
 
-
-
-
+          if (response) {
+            resolve(response);
+          } else {
+            if (config != undefined && config.quietLog != true) {
+              console.error(JSON.stringify(e.message));
+            }
+            if (e.timeout) {
+              reject(new Error(`request aborted due to timeout (${(options.timeout)}s) config ${numRetry + 1} times`));
+            } else {
+              reject(new Error(`${e.message} ${numRetry + 1} times`));
+            }
+          }
         }
       } catch (error) {
         reject(error);
